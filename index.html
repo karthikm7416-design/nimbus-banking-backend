@@ -1,0 +1,787 @@
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Nimbus Banking App</title>
+<style>
+/* Layout: mobile-first banking app shell with hash-routed screens — sign in, home, transfer, statement — sharing one bottom tab bar */
+:root{
+  --bg:#f3f5f4;
+  --surface:#ffffff;
+  --ink:#14201c;
+  --muted:#5b6d66;
+  --line:#e2e8e5;
+  --accent:#1f6f54;
+  --accent-ink:#eafaf2;
+  --good:#1f6f54;
+  --warn:#9a6b11;
+  --bad:#b3432f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1512;
+    --surface:#121c18;
+    --ink:#eaf2ee;
+    --muted:#8fa39b;
+    --line:#223029;
+    --accent:#3fcf98;
+    --accent-ink:#06211a;
+    --good:#3fcf98;
+    --warn:#e0b24a;
+    --bad:#ef7a65;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1512;
+  --surface:#121c18;
+  --ink:#eaf2ee;
+  --muted:#8fa39b;
+  --line:#223029;
+  --accent:#3fcf98;
+  --accent-ink:#06211a;
+  --good:#3fcf98;
+  --warn:#e0b24a;
+  --bad:#ef7a65;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+}
+.app{
+  max-width:430px;
+  margin:0 auto;
+  padding-block:0 32px;
+}
+.view{display:none}
+.view.active{display:block}
+
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12.5px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.field input{
+  width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:14.5px;font-family:inherit;
+}
+.field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.btn{
+  width:100%;padding:14px;border-radius:12px;border:none;
+  background:var(--accent);color:var(--accent-ink);font-size:14.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;margin-top:6px;
+}
+.btn:active{opacity:0.88}
+.btn-ghost{
+  width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);
+  background:transparent;color:var(--ink);font-size:14.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;
+}
+.login-title{font-family:'Space Grotesk',sans-serif;font-size:23px;font-weight:600;letter-spacing:-0.01em}
+.login-sub{font-size:13.5px;color:var(--muted);margin-top:6px}
+
+/* ---- Shared top nav for inner screens ---- */
+.screenbar{
+  display:flex;align-items:center;gap:12px;
+  padding-top:calc(env(safe-area-inset-top,0px) + 18px);
+  padding-bottom:16px;
+}
+.back-btn{
+  width:34px;height:34px;border-radius:10px;background:var(--surface);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;flex:0 0 auto;cursor:pointer;color:var(--ink);
+}
+.back-btn svg{width:17px;height:17px}
+.screen-title{font-family:'Space Grotesk',sans-serif;font-size:17px;font-weight:600}
+
+/* ---- Home hero ---- */
+.hero{
+  background:linear-gradient(165deg,var(--accent),#163f30);
+  color:var(--accent-ink);
+  margin-top:calc(-1 * env(safe-area-inset-top,0px));
+  padding-top:calc(env(safe-area-inset-top,0px) + 20px);
+  padding-bottom:28px;
+  margin-inline:max(-16px, calc(-1 * env(safe-area-inset-left,0px)) ) max(-16px, calc(-1 * env(safe-area-inset-right,0px)));
+  padding-inline:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px));
+  border-radius:0 0 28px 28px;
+}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:17px;letter-spacing:-0.01em}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:rgba(234,250,242,0.16);display:flex;align-items:center;justify-content:center}
+.brand-mark svg{width:17px;height:17px}
+.avatar{width:34px;height:34px;border-radius:50%;background:rgba(234,250,242,0.18);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;border:none;cursor:pointer;color:inherit;font-family:inherit}
+.balance-label{font-size:13px;opacity:0.8;margin-bottom:6px}
+.balance{font-family:'Space Grotesk',sans-serif;font-size:38px;font-weight:600;letter-spacing:-0.02em;font-variant-numeric:tabular-nums}
+.balance-sub{display:flex;align-items:center;gap:6px;font-size:13px;opacity:0.85;margin-top:6px}
+.pill{display:inline-flex;align-items:center;gap:4px;background:rgba(234,250,242,0.14);padding:3px 9px;border-radius:999px;font-size:12px}
+
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:-20px;position:relative;z-index:1}
+.qbtn{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:14px 6px 10px;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  box-shadow:0 1px 2px rgba(0,0,0,0.04);
+  cursor:pointer;font-family:inherit;color:var(--ink);
+}
+.qbtn-icon{width:38px;height:38px;border-radius:11px;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.qbtn-icon svg{width:18px;height:18px;stroke:var(--accent)}
+.qbtn span{font-size:11.5px;color:var(--muted);font-weight:500}
+
+section{margin-top:28px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.section-title{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600}
+.section-link{font-size:12.5px;color:var(--accent);font-weight:500;text-decoration:none;background:none;border:none;font-family:inherit;cursor:pointer;padding:0}
+
+.cardrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;margin:0 -16px;padding-inline:16px}
+.acct-card{
+  min-width:220px;scroll-snap-align:start;flex:0 0 auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;
+}
+.acct-type{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px}
+.acct-bal{font-family:'Space Grotesk',sans-serif;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+.acct-num{font-size:12px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+
+.txn-list{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.txn{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line)}
+.txn:last-child{border-bottom:none}
+.txn-icon{width:38px;height:38px;border-radius:11px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.txn-icon svg{width:17px;height:17px;stroke:var(--muted)}
+.txn-mid{flex:1;min-width:0}
+.txn-name{font-size:13.5px;font-weight:500}
+.txn-meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.txn-amt{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.txn-amt.pos{color:var(--good)}
+.txn-amt.neg{color:var(--ink)}
+
+/* ---- Transfer screen ---- */
+.transfer-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px}
+.from-row{display:flex;align-items:center;gap:12px}
+.from-row .acct-type{margin-bottom:4px}
+.transfer-amt-wrap{text-align:center;padding:28px 0}
+.currency{font-size:22px;color:var(--muted);vertical-align:top;margin-right:4px}
+.amt-input{
+  border:none;background:transparent;color:var(--ink);font-family:'Space Grotesk',sans-serif;
+  font-size:44px;font-weight:600;text-align:center;width:100%;font-variant-numeric:tabular-nums;
+}
+.amt-input:focus{outline:none}
+.payee-row{display:flex;align-items:center;gap:12px;padding:4px 0}
+.payee-avatar{width:40px;height:40px;border-radius:50%;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--accent);flex:0 0 auto}
+.review-row{display:flex;justify-content:space-between;font-size:13.5px;padding:9px 0;border-bottom:1px solid var(--line)}
+.review-row:last-child{border-bottom:none}
+.review-row span:first-child{color:var(--muted)}
+.success-wrap{text-align:center;padding:40px 0 20px}
+.success-icon{width:64px;height:64px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.success-icon svg{width:30px;height:30px;stroke:var(--accent-ink)}
+
+/* ---- Statement screen ---- */
+.filter-row{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto}
+.chip{
+  padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);
+  font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;flex:0 0 auto;cursor:pointer;font-family:inherit;
+}
+.chip.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.day-label{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:0.04em;margin:18px 0 8px;padding-left:2px}
+.day-label:first-child{margin-top:0}
+
+/* ---- Cards ---- */
+.cc{
+  position:relative;border-radius:20px;padding:20px;height:168px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  color:var(--accent-ink);overflow:hidden;flex:0 0 auto;min-width:280px;scroll-snap-align:start;
+}
+.cc.cc-primary{background:linear-gradient(145deg,var(--accent),#163f30)}
+.cc.cc-secondary{background:linear-gradient(145deg,#3a3f57,#1c1e2e);color:#eef0ff}
+.cc-top{display:flex;justify-content:space-between;align-items:flex-start}
+.cc-label{font-size:12px;opacity:0.85}
+.cc-chip{width:34px;height:26px;border-radius:5px;background:rgba(255,255,255,0.22)}
+.cc-num{font-family:'Space Grotesk',sans-serif;font-size:17px;letter-spacing:0.08em;font-variant-numeric:tabular-nums}
+.cc-bottom{display:flex;justify-content:space-between;align-items:flex-end}
+.cc-name{font-size:11.5px;opacity:0.8;text-transform:uppercase;letter-spacing:0.03em}
+.cc-brand{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
+.toggle-row:not(:last-child){border-bottom:1px solid var(--line)}
+.toggle-row-label{font-size:13.5px;font-weight:500}
+.toggle-row-sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.switch{width:42px;height:25px;border-radius:999px;background:var(--line);position:relative;flex:0 0 auto;cursor:pointer;border:none}
+.switch::after{content:"";position:absolute;width:19px;height:19px;border-radius:50%;background:var(--surface);top:3px;left:3px;transition:left .15s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:20px}
+.limit-row{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px}
+.limit-row:not(:last-child){border-bottom:1px solid var(--line)}
+
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  background:var(--surface);border-top:1px solid var(--line);
+  display:flex;justify-content:space-around;
+  max-width:430px;margin:0 auto;left:50%;transform:translateX(-50%);
+  z-index:10;
+}
+.tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0 8px;color:var(--muted);font-size:10.5px;flex:1;background:none;border:none;font-family:inherit;cursor:pointer}
+.tab svg{width:20px;height:20px;stroke:var(--muted)}
+.tab.active{color:var(--accent)}
+.tab.active svg{stroke:var(--accent)}
+.spacer{height:70px}
+</style>
+
+<div class="app">
+
+  <!-- ===== CARDS ===== -->
+  <div class="view" id="view-cards">
+    <div class="screenbar">
+      <div class="screen-title">Cards</div>
+    </div>
+
+    <div class="cardrow" style="margin-bottom:22px">
+      <div class="cc cc-primary">
+        <div class="cc-top">
+          <div class="cc-label">Debit card</div>
+          <div class="cc-chip"></div>
+        </div>
+        <div class="cc-num">•••• •••• •••• 4821</div>
+        <div class="cc-bottom">
+          <div>
+            <div class="cc-name">M. Karthik</div>
+          </div>
+          <div class="cc-brand">Nimbus</div>
+        </div>
+      </div>
+      <div class="cc cc-secondary">
+        <div class="cc-top">
+          <div class="cc-label">Credit card</div>
+          <div class="cc-chip"></div>
+        </div>
+        <div class="cc-num">•••• •••• •••• 7730</div>
+        <div class="cc-bottom">
+          <div>
+            <div class="cc-name">M. Karthik</div>
+          </div>
+          <div class="cc-brand">Nimbus</div>
+        </div>
+      </div>
+    </div>
+
+    <section style="margin-top:0">
+      <div class="section-head"><div class="section-title">Card controls</div></div>
+      <div class="txn-list">
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-row-label">Online payments</div>
+            <div class="toggle-row-sub">Allow e-commerce and app purchases</div>
+          </div>
+          <button class="switch on" type="button" data-card-id="1" data-control="online" onclick="toggleCardControl(this)"></button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-row-label">International usage</div>
+            <div class="toggle-row-sub">Allow transactions outside India</div>
+          </div>
+          <button class="switch" type="button" data-card-id="1" data-control="international" onclick="toggleCardControl(this)"></button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-row-label">Contactless tap &amp; pay</div>
+            <div class="toggle-row-sub">Allow NFC payments at terminals</div>
+          </div>
+          <button class="switch on" type="button" data-card-id="1" data-control="contactless" onclick="toggleCardControl(this)"></button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><div class="section-title">Spending limit</div></div>
+      <div class="txn-list">
+        <div class="limit-row">
+          <span style="font-size:13px;color:var(--muted)">Daily ATM withdrawal</span>
+          <span style="font-weight:600;font-variant-numeric:tabular-nums">₹50,000</span>
+        </div>
+        <div class="limit-row">
+          <span style="font-size:13px;color:var(--muted)">Daily POS / online</span>
+          <span style="font-weight:600;font-variant-numeric:tabular-nums">₹1,00,000</span>
+        </div>
+        <div class="limit-row">
+          <span style="font-size:13px;color:var(--muted)">Credit limit</span>
+          <span style="font-weight:600;font-variant-numeric:tabular-nums">₹2,50,000</span>
+        </div>
+      </div>
+    </section>
+
+    <button class="btn-ghost" type="button" style="margin-top:18px">Freeze this card</button>
+
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ===== HOME ===== -->
+  <div class="view active" id="view-home">
+    <div class="hero">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9h14v-9"/><path d="M9 19v-6h6v6"/></svg>
+          </span>
+          Nimbus
+        </div>
+        <button class="avatar" type="button" onclick="go('cards')">RS</button>
+      </div>
+      <div class="balance-label">Total balance</div>
+      <div class="balance" id="home-balance">₹4,28,650.12</div>
+      <div class="balance-sub">
+        <span class="pill">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12l5 5L20 7"/></svg>
+          2.3% this month
+        </span>
+      </div>
+    </div>
+
+    <div class="quick">
+      <div class="qbtn" onclick="go('transfer')">
+        <span class="qbtn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        <span>Add money</span>
+      </div>
+      <div class="qbtn" onclick="go('transfer')">
+        <span class="qbtn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="17" y1="7" x2="7" y2="17"/><polyline points="8 7 17 7 17 16"/></svg></span>
+        <span>Send</span>
+      </div>
+      <div class="qbtn">
+        <span class="qbtn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+        <span>Pay bills</span>
+      </div>
+      <div class="qbtn" onclick="go('cards')">
+        <span class="qbtn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+        <span>Cards</span>
+      </div>
+    </div>
+
+    <section>
+      <div class="section-head">
+        <div class="section-title">Your accounts</div>
+        <button class="section-link" onclick="go('activity')">View all</button>
+      </div>
+      <div class="cardrow" id="home-accounts">
+        <div class="acct-card">
+          <div class="acct-type">Savings account</div>
+          <div class="acct-bal">₹3,12,480.50</div>
+          <div class="acct-num">•••• •••• 4821</div>
+        </div>
+        <div class="acct-card">
+          <div class="acct-type">Current account</div>
+          <div class="acct-bal">₹88,340.00</div>
+          <div class="acct-num">•••• •••• 7730</div>
+        </div>
+        <div class="acct-card">
+          <div class="acct-type">Fixed deposit</div>
+          <div class="acct-bal">₹27,829.62</div>
+          <div class="acct-num">Matures Mar 2027</div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head">
+        <div class="section-title">Recent transactions</div>
+        <button class="section-link" onclick="go('activity')">See all</button>
+      </div>
+      <div class="txn-list" id="home-txn-list"></div>
+    </section>
+
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ===== TRANSFER ===== -->
+  <div class="view" id="view-transfer">
+    <div class="screenbar">
+      <button class="back-btn" onclick="go('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="screen-title">Send money</div>
+    </div>
+
+    <div id="transfer-step-1">
+      <div class="transfer-card">
+        <div class="from-row">
+          <div class="qbtn-icon" style="background:var(--bg)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div>
+          <div>
+            <div class="acct-type" style="margin-bottom:2px">From</div>
+            <div style="font-size:14px;font-weight:500" id="transfer-from-label">Savings •••• 4821 — ₹3,12,480.50</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-payee">Pay to</label>
+        <input id="f-payee" type="text" placeholder="Name, UPI ID or account number" value="Priya Sharma">
+      </div>
+
+      <div class="transfer-amt-wrap">
+        <span class="currency">₹</span><input class="amt-input" id="f-amount" type="text" inputmode="decimal" value="5,000">
+      </div>
+
+      <div class="field">
+        <label for="f-note">Note (optional)</label>
+        <input id="f-note" type="text" placeholder="What's this for?" value="Rent share">
+      </div>
+
+      <button class="btn" type="button" onclick="startReview()">Review transfer</button>
+      <div id="transfer-error" style="display:none;color:var(--bad);font-size:12.5px;margin-top:10px;text-align:center"></div>
+    </div>
+
+    <div id="transfer-step-2" style="display:none">
+      <div class="payee-row" style="margin-bottom:18px">
+        <div class="payee-avatar" id="review-payee-initials">PS</div>
+        <div>
+          <div style="font-size:14.5px;font-weight:600" id="review-payee-name">Priya Sharma</div>
+          <div class="acct-meta" style="font-size:12px;color:var(--muted)">Pay to</div>
+        </div>
+      </div>
+      <div class="transfer-card">
+        <div class="review-row"><span>Amount</span><span style="font-weight:600;font-variant-numeric:tabular-nums" id="review-amount">₹5,000.00</span></div>
+        <div class="review-row"><span>From</span><span id="review-from">Savings •••• 4821</span></div>
+        <div class="review-row"><span>Note</span><span id="review-note">Rent share</span></div>
+        <div class="review-row"><span>Transfer fee</span><span>₹0.00</span></div>
+      </div>
+      <button class="btn" type="button" id="btn-confirm-transfer" onclick="confirmTransfer()">Confirm &amp; send</button>
+      <button class="btn-ghost" type="button" style="margin-top:10px" onclick="showStep(1)">Back</button>
+    </div>
+
+    <div id="transfer-step-3" style="display:none">
+      <div class="success-wrap">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4 4L19 7"/></svg>
+        </div>
+        <div class="login-title" style="font-size:19px" id="success-amount">₹5,000.00 sent</div>
+        <div class="login-sub" id="success-meta">to Priya Sharma · Dec 3, 1:00 PM</div>
+      </div>
+      <button class="btn" type="button" onclick="go('home')">Done</button>
+    </div>
+
+    <div class="spacer"></div>
+  </div>
+
+  <!-- ===== STATEMENT / ACTIVITY ===== -->
+  <div class="view" id="view-activity">
+    <div class="screenbar">
+      <button class="back-btn" onclick="go('home')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      </button>
+      <div class="screen-title">Statement</div>
+    </div>
+
+    <div class="filter-row">
+      <button class="chip active">All</button>
+      <button class="chip">Money in</button>
+      <button class="chip">Money out</button>
+      <button class="chip">Bills</button>
+      <button class="chip">Card</button>
+    </div>
+
+    <div class="day-label">Today, Dec 3</div>
+    <div class="txn-list">
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Transfer to Priya Sharma</div><div class="txn-meta">1:00 PM · UPI</div></div>
+        <div class="txn-amt neg">−₹5,000.00</div>
+      </div>
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Coffee Roasters</div><div class="txn-meta">9:12 AM · Card •4821</div></div>
+        <div class="txn-amt neg">−₹340.00</div>
+      </div>
+    </div>
+
+    <div class="day-label">Dec 1</div>
+    <div class="txn-list">
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3L3 7v2h18V7l-3-4z"/><path d="M5 9v10h3V9M11 9v10h2V9M17 9v10h3V9"/><path d="M3 19h18v2H3z"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Salary credit</div><div class="txn-meta">10:04 AM · TechIravan LLP</div></div>
+        <div class="txn-amt pos">+₹92,000.00</div>
+      </div>
+    </div>
+
+    <div class="day-label">Nov 29 – Nov 26</div>
+    <div class="txn-list">
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Electricity bill</div><div class="txn-meta">Nov 29 · Autopay</div></div>
+        <div class="txn-amt neg">−₹2,140.00</div>
+      </div>
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Grocery store</div><div class="txn-meta">Nov 28 · Card •4821</div></div>
+        <div class="txn-amt neg">−₹1,865.40</div>
+      </div>
+      <div class="txn">
+        <span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></span>
+        <div class="txn-mid"><div class="txn-name">Transfer to Priya S.</div><div class="txn-meta">Nov 26 · UPI</div></div>
+        <div class="txn-amt neg">−₹5,000.00</div>
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+  </div>
+
+</div>
+
+<nav class="tabbar" id="tabbar" style="display:none">
+  <button class="tab" data-tab="home" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v9h14v-9"/></svg>
+    Home
+  </button>
+  <button class="tab" data-tab="activity" onclick="go('activity')">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+    Activity
+  </button>
+  <button class="tab" data-tab="cards" onclick="go('cards')">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+    Cards
+  </button>
+  <button class="tab" data-tab="profile" onclick="go('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    Profile
+  </button>
+</nav>
+
+<script>
+(function(){
+  // Set this to wherever the Flask backend (nimbus-banking-backend) is
+  // running. Defaults to a local dev server; the app still works on
+  // static data (see FALLBACK_* below) if the API can't be reached,
+  // so this page is still fine to open straight from the zip.
+  var API_BASE = 'http://localhost:5000/api';
+
+  var ICONS = {
+    salary: '<path d="M6 3L3 7v2h18V7l-3-4z"/><path d="M5 9v10h3V9M11 9v10h2V9M17 9v10h3V9"/><path d="M3 19h18v2H3z"/>',
+    bill: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+    shop: '<path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/>',
+    transfer: '<path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'
+  };
+
+  var FALLBACK_ACCOUNTS = [
+    {id:1, type:'Savings account', number:'4821', balance:312480.50, note:null},
+    {id:2, type:'Current account', number:'7730', balance:88340.00, note:null},
+    {id:3, type:'Fixed deposit', number:'9114', balance:27829.62, note:'Matures Mar 2027'}
+  ];
+  var FALLBACK_TXNS = [
+    {name:'Salary credit', meta:'Dec 1 · TechIravan LLP', amount:92000.00, category:'salary'},
+    {name:'Electricity bill', meta:'Nov 29 · Autopay', amount:-2140.00, category:'bill'},
+    {name:'Grocery store', meta:'Nov 28 · Card •4821', amount:-1865.40, category:'shop'},
+    {name:'Transfer to Priya S.', meta:'Nov 26 · UPI', amount:-5000.00, category:'transfer'}
+  ];
+
+  var state = {
+    accounts: FALLBACK_ACCOUNTS.slice(),
+    transactions: FALLBACK_TXNS.slice(),
+    apiAvailable: false
+  };
+
+  function formatINR(n){
+    var neg = n < 0;
+    var val = Math.abs(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+    return (neg ? '−' : '') + '₹' + val;
+  }
+
+  async function api(path, options){
+    var res = await fetch(API_BASE + path, Object.assign({
+      headers: {'Content-Type': 'application/json'}
+    }, options || {}));
+    var body = null;
+    try { body = await res.json(); } catch(e){ /* no body */ }
+    if(!res.ok){
+      var msg = (body && body.error) ? body.error : ('request failed (' + res.status + ')');
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  function renderBalance(){
+    var total = state.accounts.reduce(function(sum, a){ return sum + a.balance; }, 0);
+    var el = document.getElementById('home-balance');
+    if(el) el.textContent = formatINR(total);
+  }
+
+  function renderAccounts(){
+    var wrap = document.getElementById('home-accounts');
+    if(!wrap) return;
+    wrap.innerHTML = state.accounts.map(function(a){
+      var sub = a.note ? a.note : ('•••• •••• ' + a.number);
+      return '<div class="acct-card">' +
+        '<div class="acct-type">' + a.type + '</div>' +
+        '<div class="acct-bal">' + formatINR(a.balance) + '</div>' +
+        '<div class="acct-num">' + sub + '</div>' +
+      '</div>';
+    }).join('');
+
+    var from = state.accounts[0];
+    var fromLabel = document.getElementById('transfer-from-label');
+    if(from && fromLabel){
+      fromLabel.textContent = from.type.replace(' account','') + ' •••• ' + from.number + ' — ' + formatINR(from.balance);
+    }
+    var reviewFrom = document.getElementById('review-from');
+    if(from && reviewFrom){
+      reviewFrom.textContent = from.type.replace(' account','') + ' •••• ' + from.number;
+    }
+  }
+
+  function renderHomeTxns(){
+    var list = document.getElementById('home-txn-list');
+    if(!list) return;
+    list.innerHTML = state.transactions.slice(0, 6).map(function(t){
+      var icon = ICONS[t.category] || ICONS.shop;
+      var cls = t.amount >= 0 ? 'pos' : 'neg';
+      var amt = (t.amount >= 0 ? '+' : '') + formatINR(t.amount);
+      return '<div class="txn"><span class="txn-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
+        '<div class="txn-mid"><div class="txn-name">'+t.name+'</div><div class="txn-meta">'+t.meta+'</div></div>'+
+        '<div class="txn-amt '+cls+'">'+amt+'</div></div>';
+    }).join('');
+  }
+
+  async function loadFromApi(){
+    try {
+      var accountsRes = await api('/accounts');
+      state.accounts = accountsRes.accounts;
+      var txnsRes = await api('/transactions?limit=6');
+      state.transactions = txnsRes.transactions.map(function(t){
+        return {name:t.name, meta:t.meta, amount:t.amount, category:t.category};
+      });
+      state.apiAvailable = true;
+    } catch(e){
+      // Backend not running (or unreachable from this origin) — keep
+      // showing the bundled sample data so the page still works.
+      state.apiAvailable = false;
+    }
+    renderBalance();
+    renderAccounts();
+    renderHomeTxns();
+  }
+
+  var VIEWS = ['home','transfer','activity','cards'];
+
+  window.go = function(name){
+    if(VIEWS.indexOf(name) === -1) name = 'home';
+    location.hash = name;
+  };
+
+  window.showStep = function(n){
+    [1,2,3].forEach(function(i){
+      var el = document.getElementById('transfer-step-'+i);
+      if(el) el.style.display = (i===n) ? '' : 'none';
+    });
+  };
+
+  window.startReview = function(){
+    var errEl = document.getElementById('transfer-error');
+    errEl.style.display = 'none';
+
+    var payee = document.getElementById('f-payee').value.trim();
+    var rawAmount = document.getElementById('f-amount').value.replace(/,/g, '');
+    var note = document.getElementById('f-note').value.trim();
+    var amount = parseFloat(rawAmount);
+
+    if(!payee){ errEl.textContent = 'Enter who you\'re paying.'; errEl.style.display='block'; return; }
+    if(!amount || amount <= 0){ errEl.textContent = 'Enter a valid amount.'; errEl.style.display='block'; return; }
+
+    document.getElementById('review-payee-name').textContent = payee;
+    document.getElementById('review-payee-initials').textContent =
+      payee.split(/\s+/).map(function(w){return w[0];}).join('').slice(0,2).toUpperCase();
+    document.getElementById('review-amount').textContent = formatINR(amount);
+    document.getElementById('review-note').textContent = note || '—';
+
+    showStep(2);
+  };
+
+  window.confirmTransfer = async function(){
+    var btn = document.getElementById('btn-confirm-transfer');
+    var payee = document.getElementById('f-payee').value.trim();
+    var rawAmount = document.getElementById('f-amount').value.replace(/,/g, '');
+    var note = document.getElementById('f-note').value.trim();
+    var amount = parseFloat(rawAmount);
+    var fromAccountId = (state.accounts[0] && state.accounts[0].id) || 1;
+
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+
+    if(state.apiAvailable){
+      try {
+        var result = await api('/transfer', {
+          method: 'POST',
+          body: JSON.stringify({fromAccountId: fromAccountId, payeeName: payee, amount: amount, note: note})
+        });
+        var acct = state.accounts.find(function(a){ return a.id === fromAccountId; });
+        if(acct) acct.balance = result.newBalance;
+        state.transactions.unshift({
+          name: result.transaction.name, meta: result.transaction.meta,
+          amount: result.transaction.amount, category: result.transaction.category
+        });
+      } catch(e){
+        btn.disabled = false;
+        btn.textContent = 'Confirm & send';
+        var errEl = document.getElementById('transfer-error');
+        errEl.textContent = e.message;
+        errEl.style.display = 'block';
+        showStep(1);
+        return;
+      }
+    } else {
+      // No backend reachable — simulate the debit locally so the demo
+      // still feels real.
+      var localAcct = state.accounts[0];
+      if(localAcct) localAcct.balance -= amount;
+      state.transactions.unshift({name:'Transfer to '+payee, meta:'Just now · UPI', amount:-amount, category:'transfer'});
+    }
+
+    renderBalance();
+    renderAccounts();
+    renderHomeTxns();
+
+    btn.disabled = false;
+    btn.textContent = 'Confirm & send';
+
+    document.getElementById('success-amount').textContent = formatINR(amount) + ' sent';
+    document.getElementById('success-meta').textContent = 'to ' + payee + ' · just now';
+    showStep(3);
+  };
+
+  window.toggleCardControl = async function(btn){
+    var willBeOn = !btn.classList.contains('on');
+    btn.classList.toggle('on', willBeOn);
+    if(!state.apiAvailable) return; // visual-only when there's no backend
+
+    var cardId = btn.getAttribute('data-card-id');
+    var control = btn.getAttribute('data-control');
+    var controls = {};
+    controls[control] = willBeOn;
+    try {
+      await api('/cards/' + cardId, {method: 'PATCH', body: JSON.stringify({controls: controls})});
+    } catch(e){
+      btn.classList.toggle('on', !willBeOn); // revert on failure
+    }
+  };
+
+  function render(){
+    var name = (location.hash || '#home').slice(1);
+    if(VIEWS.indexOf(name) === -1) name = 'home';
+
+    document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+    var active = document.getElementById('view-' + name);
+    if(active) active.classList.add('active');
+
+    document.getElementById('tabbar').style.display = 'flex';
+    document.querySelectorAll('.tab').forEach(function(t){
+      t.classList.toggle('active', t.getAttribute('data-tab') === name || (name==='transfer' && t.getAttribute('data-tab')==='home'));
+    });
+
+    if(name === 'transfer') showStep(1);
+    window.scrollTo(0,0);
+  }
+
+  window.addEventListener('hashchange', render);
+  renderBalance();
+  renderAccounts();
+  renderHomeTxns();
+  loadFromApi();
+  render();
+})();
+</script>
